@@ -1,0 +1,91 @@
+services:
+  core-web:
+    build:
+      context: ./core-web
+      dockerfile: Dockerfile
+    container_name: core-web
+    ports:
+      - "8000:8000"
+    depends_on:
+      osint-worker:
+        condition: service_healthy
+      ai-engine:
+        condition: service_healthy
+    environment:
+      - OSINT_WORKER_URL=http://osint-worker:8001
+      - AI_ENGINE_URL=http://ai-engine:8002
+      - FORCE_HTTPS=1
+      - REQUEST_TIMEOUT=15
+      - AI_TIMEOUT=60
+      - TZ=UTC
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: "0.5"
+    networks:
+      - zertrace-net
+    restart: unless-stopped
+    user: "1000:1000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  osint-worker:
+    build:
+      context: ./osint-worker
+      dockerfile: Dockerfile
+    container_name: osint-worker
+    environment:
+      - REQUEST_TIMEOUT=15
+      - USER_AGENT=ZeroTrace-OSINT/1.0
+      - TZ=UTC
+    mem_limit: 192m
+    memswap_limit: 192m
+    cpus: "0.5"
+    networks:
+      - zertrace-net
+    restart: unless-stopped
+    user: "1000:1000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8001/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+    container_name: ai-engine
+    environment:
+      - MODEL_PATH=/app/models/qwen2.5-0.5b-instruct-q2_k.gguf
+      - MODEL_URL=https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q2_k.gguf
+      - N_CTX=2048
+      - N_THREADS=2
+      - N_GPU_LAYERS=0
+      - TZ=UTC
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: "1.0"
+    networks:
+      - zertrace-net
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - zertrace-models:/app/models
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8002/api/health', timeout=5)\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  zertrace-net:
+    driver: bridge
+
+volumes:
+  zertrace-models:
