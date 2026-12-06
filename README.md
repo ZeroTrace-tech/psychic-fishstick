@@ -47,12 +47,12 @@ El sistema se divide estrictamente en tres contenedores desacoplados que se comu
 
 ```mermaid
 flowchart TD
-    Usuario[Usuario / Navegador] -->|HTTPS (PaaS)| Core[core-web<br/>Puerto 8000]
-    Core -->|DNS interno| OSINT[osint-worker<br/>Puerto 8001]
-    Core -->|DNS interno| AI[ai-engine<br/>Puerto 8002]
-    OSINT -->|HTTPS pasivo| CRT[(crt.sh<br/>Certificate Transparency)]
-    OSINT -->|HTTPS pasivo| WB[(Wayback Machine<br/>CDX API)]
-    AI --> Modelo[(Modelo GGUF<br/>Qwen2.5-0.5B)]
+    Usuario["Usuario / Navegador"] -->|"HTTPS PaaS"| Core["core-web<br>Puerto 8000"]
+    Core -->|"DNS interno"| OSINT["osint-worker<br>Puerto 8001"]
+    Core -->|"DNS interno"| AI["ai-engine<br>Puerto 8002"]
+    OSINT -->|"HTTPS pasivo"| CRT["crt.sh<br>Certificate Transparency"]
+    OSINT -->|"HTTPS pasivo"| WB["Wayback Machine<br>CDX API"]
+    AI --> Modelo["Modelo GGUF<br>Qwen2.5-0.5B"]
 ```
 
 | Servicio | Rol principal | Puerto publicado | Fuente de datos |
